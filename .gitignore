@@ -44,3 +44,7 @@ settings.local.yaml
 *.swp
 .DS_Store
 Thumbs.db
+
+.docxgen_data/
+.streamlit/secrets.toml
+!demo/cover.docx

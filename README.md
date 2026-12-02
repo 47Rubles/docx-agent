@@ -180,3 +180,7 @@ python scripts\check_secrets.py                                    # прове�
 ```
 
 Подробности, включая разбор «ключ утёк» и особенность заголовка `x-goog-api-key` у Google, — в [`docs/SECRETS.md`](docs/SECRETS.md).
+
+## DocxGen Studio
+
+[Запуск на Windows, материалы и сценарий демонстрации](demo/README.md)

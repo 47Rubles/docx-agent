@@ -21,14 +21,22 @@ def add_field(paragraph,instruction,placeholder='1'):
     paragraph.add_run(placeholder)
     r=paragraph.add_run()._r; el=OxmlElement('w:fldChar'); el.set(qn('w:fldCharType'),'end'); r.append(el)
 
-def compile_document(ast:DocumentAST,output:str|Path,template:str|Path|None=None)->Path:
+def compile_document(ast:DocumentAST,output:str|Path,template:str|Path|None=None, *,
+                     cover: bool = False, body_format=None)->Path:
     path=Path(template) if template else TEMPLATE
     doc=Document(str(path)) if path.exists() else Document()
     meta=ast.metadata
     doc.core_properties.title=meta.title; doc.core_properties.author=meta.author
-    doc.add_heading(meta.title,0)
-    if meta.subtitle: doc.add_paragraph(meta.subtitle,style='Subtitle')
-    if meta.author: doc.add_paragraph(meta.author,style='Subtitle')
+    if cover:
+        body = doc.element.body
+        last = body.xpath('./*[not(self::w:sectPr)][last()]')
+        ends_with_break = last and last[0].xpath('.//w:br[@w:type="page"][not(following::w:t)]')
+        if not ends_with_break:
+            doc.add_page_break()
+    else:
+        doc.add_heading(meta.title,0)
+        if meta.subtitle: doc.add_paragraph(meta.subtitle,style='Subtitle')
+        if meta.author: doc.add_paragraph(meta.author,style='Subtitle')
     if meta.enable_toc:
         doc.add_paragraph('Оглавление',style='Title')
         add_field(doc.add_paragraph(),r'TOC \o "1-3" \h \z \u','Обновите оглавление в Word: Ctrl+A → F9')
@@ -45,6 +53,13 @@ def compile_document(ast:DocumentAST,output:str|Path,template:str|Path|None=None
                             if part.code: run.font.name='Consolas'
                     else:
                         run=p.add_run(block.text); run.bold=block.bold; run.italic=block.italic
+                    if body_format:
+                        font, size, spacing = body_format
+                        p.paragraph_format.line_spacing = spacing
+                        for run in p.runs:
+                            if run.font.name != 'Consolas':
+                                run.font.name = font
+                            run.font.size = Pt(size)
                 elif isinstance(block,FormulaBlock):
                     p=doc.add_paragraph()
                     if block.display_mode=='block': p.alignment=WD_ALIGN_PARAGRAPH.CENTER
@@ -57,9 +72,10 @@ def compile_document(ast:DocumentAST,output:str|Path,template:str|Path|None=None
             except Exception as exc:
                 LOG.exception('Failed to compile block in %s',section.id)
                 doc.add_paragraph('[Ошибка блока: '+type(block).__name__+'] '+str(exc))
-    footer=doc.sections[0].footer.paragraphs[0]
-    footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
-    footer.add_run('Страница ');add_field(footer,'PAGE');footer.add_run(' из ');add_field(footer,'NUMPAGES')
+    if not cover:
+        footer=doc.sections[0].footer.paragraphs[0]
+        footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
+        footer.add_run('Страница ');add_field(footer,'PAGE');footer.add_run(' из ');add_field(footer,'NUMPAGES')
     settings=doc.settings.element
     update=settings.find(qn('w:updateFields'))
     if update is None: update=OxmlElement('w:updateFields');settings.append(update)
