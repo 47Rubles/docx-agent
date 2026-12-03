@@ -16,8 +16,7 @@
 4. Если капитан уже настроил ключ на этом компьютере, переходи к шагу 5. Иначе выполни команды ниже до начала записи экрана. В ответ на запрос вставь свой ключ Groq и нажми Enter. PowerShell скроет введённые символы.
 
    ```powershell
-   $credential = Read-Host 'Ключ Groq' -AsSecureString
-   $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', $credential).Password
+   $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Ключ Groq' -AsSecureString)).Password
    ```
 
 5. Запусти Studio. Оставь окно PowerShell открытым. Перейди по адресу, который появится в нём, обычно [127.0.0.1:8501](http://127.0.0.1:8501). При следующем запуске понадобятся только шаги 4–5 в той же папке. Остановить приложение можно клавишами Ctrl+C в PowerShell.
